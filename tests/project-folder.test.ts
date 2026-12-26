@@ -100,11 +100,13 @@ describe("explicit folder", () => {
     await expect(
       resolveContentFolder(root, "site", "MDD_SOURCE_DIR"),
     ).rejects.toThrow(
-      /MDD_SOURCE_DIR=site is not an MDD folder: site\/contents\/index\.md is missing/,
+      /Configuration error: MDD_SOURCE_DIR points to a folder that is not a valid MDD project \(site\/contents\/index\.md is missing\)/,
     );
     await expect(
       resolveContentFolder(root, "missing", "MDD_DOCS_DIR"),
-    ).rejects.toThrow(/MDD_DOCS_DIR=missing.*missing\/ does not exist/);
+    ).rejects.toThrow(
+      /Configuration error: MDD_DOCS_DIR.*missing\/ does not exist/,
+    );
   });
 
   test("rejects paths that can leave the project", () => {
