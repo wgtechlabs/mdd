@@ -169,7 +169,7 @@ describe("container startup", () => {
     expect((await get(port, "/")).body).toContain("Docs");
   });
 
-  test("guides setup when the content source has no MDD folder and recovers after correction", async () => {
+  test("serves the Getting Started frontend when the content source has no MDD folder and recovers after redeploy", async () => {
     const source = await tempDir();
     await mkdir(path.join(source, "docs"));
     const parent = await tempDir();
@@ -179,19 +179,22 @@ describe("container startup", () => {
       MDD_OUTPUT_DIR: path.join(parent, "out"),
       HOST: "127.0.0.1",
     };
-    const failure = await startContainer({
-      ...options,
-      PORT: String(await freePort()),
-    }).catch((error: unknown) => error);
-    expect(failure).toBeInstanceOf(ContentFolderError);
-    expect((failure as ContentFolderError).kind).toBe("missing-content");
-    expect((failure as Error).message).toContain(
-      "No MDD project found in the selected content source",
+    const { port: fallbackPort } = await listen(options);
+    expect((await get(fallbackPort, "/healthz")).status).toBe(200);
+    const guide = await get(fallbackPort, "/");
+    expect(guide.status).toBe(200);
+    expect(guide.body).toContain("Let’s get your docs online.");
+    expect(guide.body).toContain("mdd/contents/index.md");
+    expect(guide.body).toContain("docs/contents/index.md");
+    expect(guide.body).toContain("# Welcome");
+    expect(guide.body).toContain("/_mdd/mdd-wordmark.svg");
+    expect(guide.body).toContain(
+      "github.com/wgtechlabs/mdd/blob/main/README.md#write-documentation",
     );
-    expect((failure as Error).message).toContain("mdd/contents/index.md");
-    expect((failure as Error).message).toContain("MDD_DOCS_DIR");
-    expect((failure as Error).message).toContain("redeploy");
-    expect((failure as Error).message).toContain("/healthz");
+    expect((await get(fallbackPort, "/_mdd/mdd-wordmark.svg")).status).toBe(
+      200,
+    );
+    expect((await get(fallbackPort, "/missing")).status).toBe(404);
 
     await mkdir(path.join(source, "docs/contents"));
     await writeFile(
@@ -201,6 +204,23 @@ describe("container startup", () => {
     const { port } = await listen(options);
     expect((await get(port, "/healthz")).status).toBe(200);
     expect((await get(port, "/")).body).toContain("Recovered");
+  });
+
+  test("keeps malformed content configuration unhealthy and distinguishable", async () => {
+    const source = await tempDir();
+    await mkdir(path.join(source, "mdd"));
+    await writeFile(path.join(source, "mdd/config.json"), "not json");
+    const parent = await tempDir();
+    const error = await startContainer({
+      MDD_PREBUILT_DIR: path.join(parent, "missing-site"),
+      MDD_PROJECT_DIR: source,
+      MDD_OUTPUT_DIR: path.join(parent, "out"),
+      PORT: String(await freePort()),
+      HOST: "127.0.0.1",
+    }).catch((caught: unknown) => caught);
+    expect(error).toBeInstanceOf(ContentFolderError);
+    expect((error as ContentFolderError).kind).toBe("invalid-configuration");
+    expect((error as Error).message).toContain("invalid JSON");
   });
 
   test("identifies an invalid explicit source folder as configuration", async () => {

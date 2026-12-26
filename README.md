@@ -60,9 +60,10 @@ Create a Railway service from the Docker image `wgtechlabs/mdd:latest`. At start
 | `DATABASE_URL` | `${{Postgres.DATABASE_URL}}`. Optional; enables feedback. |
 | `MDD_TRUST_PROXY` | `true`, so the feedback rate limit uses Railway's `X-Real-IP` header. |
 
-- Set the healthcheck path to `/healthz`. It returns 200 only after the site is built.
+- Set the healthcheck path to `/healthz`. It returns 200 when the docs site is built or when the deployment is serving MDD's Getting Started page because the repository has no documentation index yet. Repository download, malformed configuration, and other startup failures remain unhealthy.
 - Railway injects `PORT` (8080) at runtime, and the server listens on it. Keep the public domain's target port on that injected `PORT`. Do not pin it to 3000; `EXPOSE 3000` is for local `docker run` only.
 - To update the docs, set `MDD_SOURCE_SHA` to the new commit and redeploy. MDD fetches content once per start.
+- If the repository has no valid `mdd/contents/index.md` or `docs/contents/index.md`, the URL serves a Getting Started guide with the supported structure and recovery steps. Commit a valid index and use the normal redeploy path; the next startup builds and serves the documentation site.
 
 A service built from this repository's Dockerfile also works. Railway passes the same variables as build arguments and bakes the site into the image. For a demo, set `MDD_REPO_URL` to `https://github.com/wgtechlabs/mdd` and `MDD_SOURCE_DIR` to `examples/basic/mdd`. See the [Railway guide](mdd/contents/deploy/railway.md).
 
