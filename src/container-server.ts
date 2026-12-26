@@ -140,7 +140,9 @@ export async function startContainer(
     );
   }
   if (!result.site || !result.directory) {
-    throw new Error("Fix the documentation errors before starting the server.");
+    throw new Error(
+      "The MDD project failed validation; review the diagnostics above, fix the listed errors, commit the corrected project, and redeploy. Startup remains unready until a valid site builds, so /healthz does not return 200 and Railway keeps the previous healthy deployment active when one exists.",
+    );
   }
   return serve({ directory: result.directory, ...listen });
 }

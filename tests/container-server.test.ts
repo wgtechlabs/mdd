@@ -17,6 +17,7 @@ import {
   serverListenOptions,
   startContainer,
 } from "../src/container-server.js";
+import { ContentFolderError } from "../src/project-folder.js";
 
 const roots: string[] = [];
 const servers: Server[] = [];
@@ -168,28 +169,105 @@ describe("container startup", () => {
     expect((await get(port, "/")).body).toContain("Docs");
   });
 
-  test("refuses to start without an MDD folder instead of serving a blank site", async () => {
+  test("guides setup when the content source has no MDD folder and recovers after correction", async () => {
+    const source = await tempDir();
+    await mkdir(path.join(source, "docs"));
+    const parent = await tempDir();
+    const options = {
+      MDD_PREBUILT_DIR: path.join(parent, "missing-site"),
+      MDD_PROJECT_DIR: source,
+      MDD_OUTPUT_DIR: path.join(parent, "out"),
+      HOST: "127.0.0.1",
+    };
+    const failure = await startContainer({
+      ...options,
+      PORT: String(await freePort()),
+    }).catch((error: unknown) => error);
+    expect(failure).toBeInstanceOf(ContentFolderError);
+    expect((failure as ContentFolderError).kind).toBe("missing-content");
+    expect((failure as Error).message).toContain(
+      "No MDD project found in the selected content source",
+    );
+    expect((failure as Error).message).toContain("mdd/contents/index.md");
+    expect((failure as Error).message).toContain("MDD_SOURCE_DIR");
+    expect((failure as Error).message).toContain("redeploy");
+    expect((failure as Error).message).toContain("/healthz");
+
+    await mkdir(path.join(source, "docs/contents"));
+    await writeFile(
+      path.join(source, "docs/contents/index.md"),
+      "# Recovered\n",
+    );
+    const { port } = await listen(options);
+    expect((await get(port, "/healthz")).status).toBe(200);
+    expect((await get(port, "/")).body).toContain("Recovered");
+  });
+
+  test("identifies an invalid explicit source folder as configuration", async () => {
     const source = await tempDir();
     const parent = await tempDir();
-    await expect(
-      startContainer({
+    const failure = await startContainer({
+      MDD_PREBUILT_DIR: path.join(parent, "missing-site"),
+      MDD_PROJECT_DIR: source,
+      MDD_DOCS_DIR: "content",
+      MDD_OUTPUT_DIR: path.join(parent, "out"),
+      PORT: String(await freePort()),
+      HOST: "127.0.0.1",
+    }).catch((error: unknown) => error);
+    expect(failure).toBeInstanceOf(ContentFolderError);
+    expect((failure as ContentFolderError).kind).toBe("invalid-configuration");
+    expect((failure as Error).message).toContain("Configuration error");
+    expect((failure as Error).message).toContain("MDD_DOCS_DIR");
+    expect((failure as Error).message).not.toContain("First-deploy setup");
+  });
+
+  test("does not report malformed project configuration as a missing folder", async () => {
+    for (const config of [
+      "{invalid",
+      JSON.stringify({ paths: { contents: 4 } }),
+      JSON.stringify({ paths: { contents: "../../outside" } }),
+    ]) {
+      const source = await tempDir();
+      await mkdir(path.join(source, "mdd"));
+      await writeFile(path.join(source, "mdd/config.json"), config);
+      const parent = await tempDir();
+      const failure = await startContainer({
         MDD_PREBUILT_DIR: path.join(parent, "missing-site"),
         MDD_PROJECT_DIR: source,
         MDD_OUTPUT_DIR: path.join(parent, "out"),
         PORT: String(await freePort()),
         HOST: "127.0.0.1",
-      }),
-    ).rejects.toThrow(/No MDD folder found\. Checked mdd\/ and docs\//);
+      }).catch((error: unknown) => error);
+      expect(failure).toBeInstanceOf(ContentFolderError);
+      expect((failure as ContentFolderError).kind).toBe(
+        "invalid-configuration",
+      );
+      expect((failure as Error).message).toContain(
+        "Invalid MDD project configuration",
+      );
+      expect((failure as Error).message).toContain("config.json");
+      expect((failure as Error).message).not.toContain("First-deploy setup");
+    }
+  });
+
+  test("does not misreport repository download failures as missing content", async () => {
+    const parent = await tempDir();
     await expect(
-      startContainer({
-        MDD_PREBUILT_DIR: path.join(parent, "missing-site"),
-        MDD_PROJECT_DIR: await project(),
-        MDD_DOCS_DIR: "docs",
-        MDD_OUTPUT_DIR: path.join(parent, "out"),
-        PORT: String(await freePort()),
-        HOST: "127.0.0.1",
-      }),
-    ).rejects.toThrow(/MDD_DOCS_DIR=docs is not an MDD folder/);
+      startContainer(
+        {
+          MDD_PREBUILT_DIR: path.join(parent, "missing-site"),
+          MDD_OUTPUT_DIR: path.join(parent, "out"),
+          MDD_REPO_URL: "https://github.com/owner/repo",
+          PORT: String(await freePort()),
+          HOST: "127.0.0.1",
+        },
+        {
+          download: async () => {
+            throw new Error("Content download failed with HTTP 502.");
+          },
+        },
+      ),
+    ).rejects.toThrow("Content download failed with HTTP 502.");
   });
 
   test("rejects an unsafe prebuilt manifest instead of using the mount", async () => {

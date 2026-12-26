@@ -382,7 +382,9 @@ describe("manifest SHA", () => {
         destination: second,
         git: git(second),
       }),
-    ).rejects.toThrow(/MDD_SOURCE_DIR=mdd is not an MDD folder/);
+    ).rejects.toThrow(
+      /Configuration error: MDD_SOURCE_DIR points to a folder that is not a valid MDD project/,
+    );
     let called = false;
     await expect(
       fetchContentRepository({
