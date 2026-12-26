@@ -189,7 +189,7 @@ describe("container startup", () => {
       "No MDD project found in the selected content source",
     );
     expect((failure as Error).message).toContain("mdd/contents/index.md");
-    expect((failure as Error).message).toContain("MDD_SOURCE_DIR");
+    expect((failure as Error).message).toContain("MDD_DOCS_DIR");
     expect((failure as Error).message).toContain("redeploy");
     expect((failure as Error).message).toContain("/healthz");
 

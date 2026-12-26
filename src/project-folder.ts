@@ -64,30 +64,35 @@ async function contentsFolder(
   if (!config.isFile() || config.isSymbolicLink()) {
     return { error: `${folder}/config.json is not a regular file` };
   }
+  const contents = await readFile(configPath, "utf8");
+  let parsed: unknown;
   try {
-    const parsed: unknown = JSON.parse(await readFile(configPath, "utf8"));
-    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-      return { error: `${folder}/config.json must contain a JSON object` };
-    }
-    const paths = "paths" in parsed ? parsed.paths : undefined;
-    if (
-      paths !== undefined &&
-      (!paths || typeof paths !== "object" || Array.isArray(paths))
-    ) {
-      return { error: `${folder}/config.json paths must be an object` };
-    }
-    const contents = paths && "contents" in paths ? paths.contents : undefined;
-    if (contents !== undefined && (typeof contents !== "string" || !contents)) {
-      return {
-        error: `${folder}/config.json paths.contents must be a non-empty string`,
-      };
-    }
-    return {
-      contents: contents ?? "contents",
-    };
+    parsed = JSON.parse(contents);
   } catch {
     return { error: `${folder}/config.json is invalid JSON` };
   }
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+    return { error: `${folder}/config.json must contain a JSON object` };
+  }
+  const paths = "paths" in parsed ? parsed.paths : undefined;
+  if (
+    paths !== undefined &&
+    (!paths || typeof paths !== "object" || Array.isArray(paths))
+  ) {
+    return { error: `${folder}/config.json paths must be an object` };
+  }
+  const contentPath = paths && "contents" in paths ? paths.contents : undefined;
+  if (
+    contentPath !== undefined &&
+    (typeof contentPath !== "string" || !contentPath)
+  ) {
+    return {
+      error: `${folder}/config.json paths.contents must be a non-empty string`,
+    };
+  }
+  return {
+    contents: contentPath ?? "contents",
+  };
 }
 
 /** Check one folder for the MDD structure without following symlinked segments. */
@@ -181,7 +186,7 @@ export async function resolveContentFolder(
     );
   }
   throw new ContentFolderError(
-    `No MDD project found in the selected content source. Checked mdd/ and docs/: ${reasons.join("; ")}. ${expectedStructure} First-deploy setup: add mdd/contents/index.md to the repository (or use docs/contents/index.md). If your MDD folder is elsewhere, set MDD_SOURCE_DIR to its repository-relative path. Commit the fix and redeploy. Startup stops before listening, so /healthz stays unavailable and Railway keeps the previous healthy deployment active when one exists.`,
+    `No MDD project found in the selected content source. Checked mdd/ and docs/: ${reasons.join("; ")}. ${expectedStructure} First-deploy setup: add mdd/contents/index.md to the repository (or use docs/contents/index.md). If your MDD folder is elsewhere, set ${variable} to its source-relative path. Commit the fix and redeploy. Startup stops before listening, so /healthz stays unavailable and Railway keeps the previous healthy deployment active when one exists.`,
     "missing-content",
   );
 }
