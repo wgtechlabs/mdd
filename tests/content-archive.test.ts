@@ -20,7 +20,6 @@ import {
   archiveUrl,
   downloadContentRepository,
 } from "../src/content-archive.js";
-import { ContentFolderError } from "../src/project-folder.js";
 
 const run = promisify(execFile);
 const roots: string[] = [];
@@ -342,14 +341,15 @@ function get(
 describe("container runtime fetch", () => {
   test("guides setup after a successful download with an empty docs folder", async () => {
     const parent = await tempDir();
-    const failure = await startContainer(
+    const port = await freePort();
+    const server = await startContainer(
       {
         MDD_PREBUILT_DIR: path.join(parent, "missing-site"),
         MDD_OUTPUT_DIR: path.join(parent, "out"),
         MDD_REPO_URL: "https://github.com/acme/docs",
         MDD_SOURCE_SHA: sha,
         HOST: "127.0.0.1",
-        PORT: String(await freePort()),
+        PORT: String(port),
       },
       {
         download: serving(
@@ -359,12 +359,13 @@ describe("container runtime fetch", () => {
           ]),
         ),
       },
-    ).catch((error: unknown) => error);
-    expect(failure).toBeInstanceOf(ContentFolderError);
-    expect((failure as ContentFolderError).kind).toBe("missing-content");
-    expect((failure as Error).message).toContain("docs/contents/index.md");
-    expect((failure as Error).message).toContain("MDD_SOURCE_DIR");
-    expect((failure as Error).message).toContain("First-deploy setup");
+    );
+    servers.push(server);
+    expect((await get(port, "/healthz")).status).toBe(200);
+    const page = await get(port, "/");
+    expect(page.status).toBe(200);
+    expect(page.body).toContain("docs/contents/index.md");
+    expect(page.body).toContain("Let’s get your docs online.");
   });
 
   test("downloads MDD_REPO_URL when no site is baked, then serves it", async () => {

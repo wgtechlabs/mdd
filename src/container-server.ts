@@ -9,7 +9,8 @@ import {
   downloadContentRepository,
 } from "./content-archive.js";
 import { isMissing, isWithin } from "./files.js";
-import { resolveContentFolder } from "./project-folder.js";
+import { serveGettingStarted } from "./getting-started.js";
+import { ContentFolderError, resolveContentFolder } from "./project-folder.js";
 import { serve } from "./server.js";
 
 export const defaultPrebuiltDir = "/app/site";
@@ -108,19 +109,43 @@ export async function startContainer(
     console.log(`Downloaded content commit ${fetched.commit}.`);
     projectDir = fetched.projectDir;
     sourceCommit = fetched.commit;
-    mddDir = await resolveContentFolder(
-      projectDir,
-      blank(env.MDD_SOURCE_DIR),
-      "MDD_SOURCE_DIR",
-    );
+    try {
+      mddDir = await resolveContentFolder(
+        projectDir,
+        blank(env.MDD_SOURCE_DIR),
+        "MDD_SOURCE_DIR",
+      );
+    } catch (error) {
+      if (
+        !(error instanceof ContentFolderError) ||
+        error.kind !== "missing-content"
+      )
+        throw error;
+      console.warn(
+        "No documentation index was found. Serving the MDD Getting Started guide until the repository is corrected and redeployed.",
+      );
+      return serveGettingStarted({ ...listen, basePath: env.MDD_BASE_PATH });
+    }
   } else {
     console.log("No baked site found. Building the mounted project.");
     projectDir = path.resolve(env.MDD_PROJECT_DIR ?? process.cwd());
-    mddDir = await resolveContentFolder(
-      projectDir,
-      env.MDD_DOCS_DIR,
-      "MDD_DOCS_DIR",
-    );
+    try {
+      mddDir = await resolveContentFolder(
+        projectDir,
+        env.MDD_DOCS_DIR,
+        "MDD_DOCS_DIR",
+      );
+    } catch (error) {
+      if (
+        !(error instanceof ContentFolderError) ||
+        error.kind !== "missing-content"
+      )
+        throw error;
+      console.warn(
+        "No documentation index was found. Serving the MDD Getting Started guide until the repository is corrected and redeployed.",
+      );
+      return serveGettingStarted({ ...listen, basePath: env.MDD_BASE_PATH });
+    }
   }
   console.log(`Using the MDD folder ${mddDir}/.`);
   const result = await build({
