@@ -21,7 +21,7 @@ This repository contains **MDD Standard**: the documentation reader, static expo
 | **MDD Standard** (wgtechlabs/mdd, this repository) | Documentation application using MDD Engine and database-backed plugins | Railway is the recommended deployment; the feedback plugin is the first built-in plugin |
 | **MDD Light** | Static documentation output | GitHub Pages support and its installation flow are planned; no database |
 
-**MDD Standard on Railway is the current product focus.** A usable `DATABASE_URL` enables server-side plugins, including the built-in feedback plugin, which collects page helpfulness votes and displays only the aggregate percentage. With `MDD_REPO_URL` set, MDD fetches one public content repository, at image build or at startup, and serves the finished site. The Railway template remains deployment work.
+**MDD Standard on Railway is the current product focus.** A usable `DATABASE_URL` enables server-side plugins, including the built-in feedback plugin, which collects page helpfulness votes and displays only the aggregate percentage. With `MDD_REPO_URL` set, MDD fetches one public content repository, at image build or at startup, and serves the finished site. The published Railway template provides a one-click starting point.
 
 **MDD Light is planned for later.** The static exporter works today, but its GitHub Pages installation and update flow is not implemented. Standard and Light will have separate setup paths.
 
@@ -48,7 +48,9 @@ The container defaults to /workspace for `MDD_PROJECT_DIR`, `mdd/` then `docs/` 
 
 ### Deploy on Railway
 
-Create a Railway service from the Docker image `wgtechlabs/mdd:latest`. At startup, the container downloads your public content repository, builds it, and then serves it. Add a Postgres service to enable page feedback.
+[![Deploy on Railway](https://railway.com/button.svg)](https://railway.com/deploy/mdd)
+
+The published template currently starts `wgtechlabs/mdd:0.3.2` with PostgreSQL for optional page feedback. To configure a service manually, use the Docker image `wgtechlabs/mdd:latest`. At startup, the container downloads your public content repository, builds it, and then serves it. Add a Postgres service to enable page feedback.
 
 | Variable | Value |
 | --- | --- |
