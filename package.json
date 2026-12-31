@@ -1,6 +1,6 @@
 {
   "name": "@wgtechlabs/mdd",
-  "version": "0.3.2",
+  "version": "0.3.3",
   "private": true,
   "description": "Build and host documentation from Markdown with mdd-engine",
   "type": "module",
