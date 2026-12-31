@@ -55,6 +55,13 @@ RUN mkdir -p /out/site \
 
 FROM node:24-alpine
 
+# Keep the runtime image on the fixed BusyBox package revision available in
+# Alpine 3.25 (and accept later security updates from the same repositories).
+RUN apk add --no-cache \
+    'busybox>=1.38.0-r13' \
+    'busybox-binsh>=1.38.0-r13' \
+    'ssl_client>=1.38.0-r13'
+
 ENV NODE_ENV=production
 ENV PORT=3000
 ENV MDD_PROJECT_DIR=/workspace
