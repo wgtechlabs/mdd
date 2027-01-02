@@ -10,6 +10,7 @@ import {
   type Diagnostic,
   type Site,
 } from "@wgtechlabs/mdd-engine";
+import { build as bundle } from "esbuild";
 import { normalizeEditBaseUrl } from "./edit.js";
 import {
   isMissing,
@@ -58,6 +59,21 @@ const themeExtensions = new Set([
 
 function markdownText(value: string): string {
   return value.replace(/[\r\n]+/g, " ").replace(/[\\`*_[\]<>]/g, "\\$&");
+}
+
+function hasMermaidCodeBlock(html: string): boolean {
+  for (const match of html.matchAll(/<code\b([^>]*)>/gi)) {
+    const attributes = match[1] ?? "";
+    const classMatch = /\bclass\s*=\s*(?:"([^"]*)"|'([^']*)')/i.exec(
+      attributes,
+    );
+    const languageClass = (classMatch?.[1] ?? classMatch?.[2] ?? "")
+      .split(/\s+/)
+      .map((name) => name.toLowerCase())
+      .find((name) => name.startsWith("language-"));
+    if (languageClass?.slice("language-".length) === "mermaid") return true;
+  }
+  return false;
 }
 
 function pageDirectory(route: string): string {
@@ -224,6 +240,19 @@ export async function build(options: BuildOptions): Promise<BuildResult> {
     add(asset.destination, await readSafeFile(root, asset.source));
   add("_mdd/reader.css", await readSafeFile(dThemeDirectory, "theme.css"));
   add("_mdd/reader.js", await readSafeFile(packageRoot, "assets/reader.js"));
+  if (site.pages.some((page) => hasMermaidCodeBlock(page.html))) {
+    const result = await bundle({
+      entryPoints: [path.join(packageRoot, "assets/mermaid-runtime.js")],
+      bundle: true,
+      format: "esm",
+      platform: "browser",
+      minify: true,
+      write: false,
+    });
+    const output = result.outputFiles[0];
+    if (!output) throw new Error("Mermaid browser bundle was not generated.");
+    add("_mdd/mermaid-runtime.js", Buffer.from(output.contents));
+  }
   add(
     "_mdd/feedback.js",
     await readSafeFile(packageRoot, "assets/feedback.js"),
