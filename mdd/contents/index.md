@@ -23,3 +23,5 @@ This site is built by MDD from the `mdd/` folder of the [MDD repository](https:/
 2. [Set up your MDD folder](./get-started/folder.md).
 3. [Configure the site](./configuration/index.md).
 4. [Deploy on Railway](./deploy/railway.md).
+
+For static GitHub Pages, MDD Light uses the free [Docs Build Flow Action](https://github.com/wgtechlabs/docs-build-flow-action). For a Node server on Railway or your own host, use MDD Standard.

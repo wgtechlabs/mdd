@@ -6,14 +6,14 @@ Here, **article rendering** means converting Markdown into semantic HTML; **read
 
 ## Delivery contract
 
-**MDD Engine is the registry package. MDD Standard on Railway is the current product focus; MDD Light on GitHub Pages is planned for later.**
+**MDD Engine is the registry package. MDD Standard on Railway is the current product focus; MDD Light uses static output on GitHub Pages.**
 
 | Component | Delivery and ownership |
 | --- | --- |
 | `wgtechlabs/mdd-engine` | Publishes `@wgtechlabs/mdd-engine` to npm and GitHub Packages. Owns the headless compiler and search APIs. |
 | `wgtechlabs/mdd` | Contains the documentation renderer, reader frontend, Node server, plugin storage, static exporter, local development tooling, and bundled D Theme. Supplies the MDD Standard application; Railway template creation is separate deployment work. Does not publish an MDD npm or GitHub Packages package. |
 | User's content repository | Supplies Markdown, configuration, and optional theme assets under `mdd/`. It is an input to the application, not the Railway service's application source. |
-| Planned `mdd-build-flow-action` | Invokes MDD for GitHub Pages builds or coordinates Railway content updates. It owns deployment triggers and provider credentials; it does not replace the engine or server. |
+| `docs-build-flow-action` | Builds MDD output for GitHub Pages and can merge it under `/docs/` while preserving the site's root. It owns deployment triggers and provider credentials; it does not replace the engine or server. |
 
 MDD Standard is the database-backed Node server profile; MDD Light is static and database-free. A usable `DATABASE_URL` enables Standard's built-in server-side plugins regardless of host. Without a usable database, MDD keeps serving docs and disables database-dependent plugins. The recommended Standard deployment is Railway with Postgres; GitHub Pages remains Light. The Railway template is deployment work outside this feature branch.
 
@@ -29,7 +29,7 @@ once at startup, without Git, and builds it before listening. The server never r
 content-repository scripts. Without `MDD_REPO_URL`, startup builds a project
 mounted at `/workspace`. The image does not deploy a Railway service.
 
-**Available now:** the engine package, reader, local development tooling, static export, Node server, image-build content fetch, generic namespaced plugin storage interface, and built-in feedback feature for MDD Standard. **Planned separately:** the Railway template, authenticated Analytics API, and MDD Analytics deployment. MDD Light's GitHub Pages installation/update flow remains later work. A local build does not establish a working Railway template or deployment.
+**Available now:** the engine package, reader, local development tooling, static export, Node server, image-build content fetch, generic namespaced plugin storage interface, built-in feedback feature for MDD Standard, and MDD Light builds through the released Docs Build Flow Action. **Planned separately:** the Railway template, authenticated Analytics API, and MDD Analytics deployment. A local build does not establish a working Railway template or deployment.
 
 ## Ownership
 
@@ -46,7 +46,7 @@ mounted at `/workspace`. The image does not deploy a Railway service.
 
 MDD consumes the published engine package. It must not duplicate Markdown parsing, invent different route rules, or bypass engine validation. Another frontend can use the same engine without importing MDD or selecting an MDD theme.
 
-The separate `mdd-build-flow-action` is intended to invoke MDD for deployment and coordinate updates. Deployment credentials and provider APIs belong to that integration, outside the content compiler and themes. Railway packaging belongs to MDD; one deployment hosts one documentation site. Image-build content fetch is implemented. The Railway template and the update action remain planned.
+The separate `docs-build-flow-action` invokes MDD for GitHub Pages. Deployment credentials and provider APIs belong to that integration, outside the content compiler and themes. Railway packaging belongs to MDD; one deployment hosts one documentation site. Image-build content fetch is implemented. The Railway template and automated Railway content updates remain planned.
 
 ## D Theme lives in MDD
 

@@ -2,12 +2,12 @@
 
 ## Product boundary
 
-This is `wgtechlabs/mdd`: the documentation renderer, reader, static exporter, and Node server. MDD has no standalone CLI; its container serves a site fetched from `MDD_REPO_URL` at image build or at startup, or builds a mounted content project, and starts the HTTP server directly. The current roadmap prioritizes MDD Standard on Railway, with one user content repository per deployment. MDD Light static hosting through GitHub Pages is planned for later. Consume the published `@wgtechlabs/mdd-engine` package for content/configuration validation, Markdown, routes, navigation, and diagnostics. Never duplicate the compiler or import a sibling checkout. See `.agents/specs/SPEC.md` for the product contract.
+This is `wgtechlabs/mdd`: the documentation renderer, reader, static exporter, and Node server. MDD has no standalone CLI; its container serves a site fetched from `MDD_REPO_URL` at image build or at startup, or builds a mounted content project, and starts the HTTP server directly. The current roadmap prioritizes MDD Standard on Railway, with one user content repository per deployment. MDD Light static hosting is available through GitHub Pages and the released Docs Build Flow Action. Consume the published `@wgtechlabs/mdd-engine` package for content/configuration validation, Markdown, routes, navigation, and diagnostics. Never duplicate the compiler or import a sibling checkout. See `.agents/specs/SPEC.md` for the product contract.
 
 **Documentation layout:** user documentation is an MDD project in `mdd/`, and MDD must build it without diagnostics. Internal specifications, architecture, release, and verification records live in `.agents/specs/`. Keep `examples/basic/mdd` as the demo project.
 
 **Delivery direction:** focus on MDD Standard application behavior first; Railway
-template creation is handled separately, and MDD Light/GitHub Pages follows later.
+template creation is handled separately; MDD Light uses the static exporter and Docs Build Flow Action for GitHub Pages.
 Keep the app source separate from the user's content repository. A usable
 `DATABASE_URL` enables the generic server-side Plugin Storage API and built-in
 feedback plugin; without it, docs remain available and database plugins stay
@@ -20,7 +20,7 @@ Follow [.agents/specs/ARCHITECTURE.md](.agents/specs/ARCHITECTURE.md) for layer 
 
 Use the published engine's `createSearchIndex`, browser-safe `search`, and `validateSearchIndex` APIs; do not build a second indexer or ranking system. MDD exports the index and browser modules and owns the search dialog's loading, retry, keyboard, and focus behavior. Search results use text nodes and stay inside the same documentation origin and base path. Consume `Site.footer.socials` for the shared footer; footer parsing and HTTPS link validation belong to the engine. GitHub alerts are semantic engine output; D Theme adds decorative icons and styling without live-alert roles. Keep these controls outside article HTML and normalized Markdown.
 
-Today, authoring happens through repository files; MDD has no account system or multi-site service. Database-backed plugin behavior belongs to MDD Standard; MDD Light remains static and database-free. The plugin storage interface is server-side only, scoped by plugin ID, and must not expose arbitrary SQL or another plugin's records. Private source repositories and deployment-action implementation are deferred. Planned hosting will use one public content repository per deployment; the app repository is a separate input.
+Today, authoring happens through repository files; MDD has no account system or multi-site service. Database-backed plugin behavior belongs to MDD Standard; MDD Light remains static and database-free. The plugin storage interface is server-side only, scoped by plugin ID, and must not expose arbitrary SQL or another plugin's records. Private source repositories and automated Railway content updates are deferred. Planned Standard hosting uses one public content repository per deployment; the app repository is a separate input.
 
 Develop, test, version, and ship **D Theme** in this repository under `themes/d/`, with stable identifier `d`. Its stylesheet is `themes/d/theme.css`; shared shell markup and browser behavior remain in `src/render.ts` and `assets/reader.js`. Keep the exported stylesheet URL `_mdd/reader.css` stable. Custom themes overlay D Theme without redefining shared reader features. Do not move bundled styling into the engine or require a separate theme repository/package.
 
