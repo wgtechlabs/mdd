@@ -49,6 +49,22 @@ jobs:
           source-dir: mdd
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
+      - name: Download merged Pages artifact
+        uses: actions/download-artifact@v7.0.2
+        with:
+          name: github-pages
+          path: .landing-link-check/download
+
+      - name: Extract merged Pages artifact
+        run: |
+          archive="$(find .landing-link-check/download -type f -name 'artifact.tar' -print -quit)"
+          test -n "$archive"
+          mkdir -p .landing-link-check/site
+          tar -xf "$archive" -C .landing-link-check/site
+
+      - name: Verify landing-page links in the artifact
+        run: node scripts/check-landing-links.mjs .landing-link-check/site
+
   deploy:
     name: Deploy Pages
     needs: build
