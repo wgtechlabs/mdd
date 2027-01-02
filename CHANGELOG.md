@@ -8,6 +8,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## [0.5.0] - 2027-01-02
+
+### Added
+
+- add MDD GitHub Pages landing (#38)
+- render Mermaid diagrams with a local bundle (#35)
+
+### Changed
+
+- separate deployment options from intro (#40)
+
+### Fixed
+
+- skip Pages deploy until site exists (#41)
+
 ## [0.4.0] - 2027-01-02
 
 ### Added
