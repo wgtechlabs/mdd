@@ -78,6 +78,15 @@ Code fences are highlighted for JavaScript (`javascript`, `js`, `mjs`, `cjs`), T
 
 Labeled code blocks show the language in the block header beside **Copy code**.
 
+## Mermaid diagrams
+
+Fence Mermaid syntax with the `mermaid` language label. MDD renders diagrams
+with a local, strict Mermaid bundle only on pages that contain a diagram.
+Readers can switch to the original source, and the Markdown and `llms.txt`
+exports retain that source. Without JavaScript or when a diagram is malformed,
+the source stays readable. See [the diagram examples](./diagrams.md) for
+flowcharts, sequence diagrams, and ER diagrams.
+
 Use the language after the opening backticks:
 
 ```ts

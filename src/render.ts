@@ -172,7 +172,7 @@ function document(
 ${page?.description ? `<meta name="description" content="${escapeHtml(page.description)}">` : ""}
 <link rel="stylesheet" href="${escapeHtml(base)}_mdd/reader.css">
 ${theme ? `<link rel="stylesheet" href="${escapeHtml(themeUrl(theme.css))}">` : ""}
-<script src="${escapeHtml(base)}_mdd/reader.js" defer></script>
+<script src="${escapeHtml(base)}_mdd/reader.js" data-mermaid-src="${escapeHtml(base)}_mdd/mermaid-runtime.js" defer></script>
 <script type="module" src="${escapeHtml(base)}_mdd/search-ui.js"></script>
 <script type="module" src="${escapeHtml(base)}_mdd/feedback.js"></script>
 ${theme?.js ? `<script src="${escapeHtml(themeUrl(theme.js))}" defer></script>` : ""}

@@ -145,6 +145,9 @@ describe("static export", () => {
       expect(
         (await readFile(path.join(out, "_mdd/reader.js"))).length,
       ).toBeGreaterThan(0);
+      await expect(
+        readFile(path.join(out, "_mdd/mermaid-runtime.js")),
+      ).rejects.toThrow();
       expect(
         (await readFile(path.join(out, "404.html"), "utf8")).length,
       ).toBeGreaterThan(0);
@@ -189,6 +192,33 @@ describe("static export", () => {
         ).toBeNull();
     });
   }
+
+  test("bundles Mermaid only for diagram pages and preserves Markdown source", async () => {
+    const root = await fixture({ title: "Diagrams" });
+    const source = "# Diagram\n\n```mermaid\nflowchart LR\n  A-->B\n```\n";
+    await writeFile(path.join(root, "mdd/contents/index.md"), source);
+    const result = await build({
+      projectDir: root,
+      basePath: "/repository/docs/",
+    });
+    const out = result.directory as string;
+    const html = await readFile(path.join(out, "index.html"), "utf8");
+    const bundle = await readFile(
+      path.join(out, "_mdd/mermaid-runtime.js"),
+      "utf8",
+    );
+    expect(html).toContain(
+      'data-mermaid-src="/repository/docs/_mdd/mermaid-runtime.js"',
+    );
+    expect(html).toContain("language-mermaid");
+    expect(bundle).toContain("strict");
+    expect(await readFile(path.join(out, "markdown/index.md"), "utf8")).toBe(
+      source,
+    );
+    expect(await readFile(path.join(out, "llms.txt"), "utf8")).toContain(
+      "/repository/docs/markdown/index.md",
+    );
+  });
 
   test("edit links retain actual custom source paths independently of public routes", async () => {
     const root = await fixture();

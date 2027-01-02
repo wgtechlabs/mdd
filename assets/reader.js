@@ -169,10 +169,13 @@
     });
   }
   const status = document.querySelector(".mdd-status");
+  const mermaidBlocks = [];
   for (const pre of document.querySelectorAll(".mdd-article pre")) {
     const code = pre.querySelector("code");
     if (!code) continue;
     const language = highlightCode(code);
+    if (language?.toLowerCase() === "mermaid")
+      mermaidBlocks.push({ pre, code });
     pre.tabIndex = 0;
     pre.setAttribute("aria-label", "Code example");
     const button = document.createElement("button");
@@ -211,6 +214,90 @@
         }, 2000);
       }
     });
+  }
+  if (mermaidBlocks.length) {
+    const mermaidScript = document.querySelector("script[data-mermaid-src]");
+    const runtimeUrl = mermaidScript?.dataset.mermaidSrc;
+    if (runtimeUrl) {
+      let mermaidRuntime;
+      let renderNumber = 0;
+      const darkTheme = () =>
+        root.dataset.theme === "dark" || (!root.dataset.theme && system.matches)
+          ? "dark"
+          : "default";
+      const refreshDiagrams = async () => {
+        try {
+          mermaidRuntime ??= await import(runtimeUrl);
+          mermaidRuntime.configureMermaid(darkTheme());
+          for (const { pre, code, diagram, sourceButton } of mermaidBlocks) {
+            try {
+              const { svg } = await mermaidRuntime.renderMermaid(
+                `mdd-mermaid-${++renderNumber}`,
+                code.textContent ?? "",
+              );
+              const parsed = new DOMParser().parseFromString(
+                svg,
+                "image/svg+xml",
+              );
+              const graphic = parsed.documentElement;
+              if (
+                graphic.localName !== "svg" ||
+                parsed.querySelector("parsererror")
+              )
+                throw new Error("Mermaid returned an invalid diagram.");
+              diagram.replaceChildren(document.importNode(graphic, true));
+              diagram.hidden = sourceButton.dataset.expanded === "true";
+              pre.hidden = !diagram.hidden;
+              diagram.setAttribute("role", "img");
+              diagram.setAttribute("aria-label", "Mermaid diagram");
+              sourceButton.hidden = false;
+            } catch {
+              diagram.hidden = true;
+              pre.hidden = false;
+              sourceButton.hidden = true;
+              sourceButton.dataset.expanded = "false";
+              if (status)
+                status.textContent =
+                  "Diagram could not be rendered. Its source is shown.";
+            }
+          }
+        } catch {
+          for (const { pre, diagram, sourceButton } of mermaidBlocks) {
+            diagram.hidden = true;
+            pre.hidden = false;
+            sourceButton.hidden = true;
+          }
+        }
+      };
+      for (const entry of mermaidBlocks) {
+        const { pre } = entry;
+        const wrapper = document.createElement("section");
+        wrapper.className = "mdd-diagram";
+        const diagram = document.createElement("div");
+        diagram.className = "mdd-diagram-rendered";
+        diagram.hidden = true;
+        const sourceButton = document.createElement("button");
+        sourceButton.type = "button";
+        sourceButton.className = "mdd-diagram-source";
+        sourceButton.textContent = "View source";
+        sourceButton.dataset.expanded = "false";
+        sourceButton.hidden = true;
+        sourceButton.addEventListener("click", () => {
+          const expanded = sourceButton.dataset.expanded !== "true";
+          sourceButton.dataset.expanded = String(expanded);
+          sourceButton.textContent = expanded ? "View diagram" : "View source";
+          diagram.hidden = expanded;
+          pre.hidden = !expanded;
+        });
+        pre.parentNode?.insertBefore(wrapper, pre);
+        wrapper.append(sourceButton, diagram, pre);
+        entry.diagram = diagram;
+        entry.sourceButton = sourceButton;
+      }
+      void refreshDiagrams();
+      toggle?.addEventListener("click", () => void refreshDiagrams());
+      system.addEventListener("change", () => void refreshDiagrams());
+    }
   }
   const outlineGroups = [
     ...document.querySelectorAll(".mdd-outline nav, .mdd-mobile-outline nav"),
