@@ -6,6 +6,8 @@ order: 0
 
 MDD turns a folder of Markdown into a documentation site. You keep the files in your repository. MDD builds the pages, navigation, search, and an `llms.txt` index for agents.
 
+Fenced Mermaid source renders as a local diagram in MDD Standard and static exports. See [Mermaid diagrams](./guides/diagrams.md) for syntax, source access, and fallback behavior.
+
 This site is built by MDD from the `mdd/` folder of the [MDD repository](https://github.com/wgtechlabs/mdd).
 
 ## What you get

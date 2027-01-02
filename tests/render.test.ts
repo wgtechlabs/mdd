@@ -63,6 +63,7 @@ test("search is progressively enhanced and shared footer labels are escaped", ()
     '<dialog class="mdd-search-dialog" aria-labelledby="_mdd-search-title" data-index-url="/docs/_mdd/search-index.json">',
   );
   expect(html).toContain('type="module" src="/docs/_mdd/search-ui.js"');
+  expect(html).toContain('data-mermaid-src="/docs/_mdd/mermaid-runtime.js"');
   const searchInput = /<input[^>]*class="mdd-search-input"[^>]*>/.exec(
     html,
   )?.[0];

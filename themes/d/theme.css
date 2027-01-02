@@ -631,6 +631,48 @@ main:focus {
 .mdd-article pre:has(.mdd-copy) {
   padding-top: 3.5rem;
 }
+.mdd-diagram {
+  position: relative;
+  margin-block: 1.5rem;
+  overflow: hidden;
+  border: 1px solid var(--mdd-border);
+  border-radius: var(--mdd-radius);
+  background: var(--mdd-surface);
+}
+.mdd-diagram-rendered {
+  overflow: auto;
+  padding: 3.5rem clamp(1rem, 3vw, 2rem) clamp(1rem, 3vw, 2rem);
+  color: var(--mdd-text);
+}
+.mdd-diagram-rendered svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin-inline: auto;
+}
+.mdd-diagram-source {
+  position: absolute;
+  z-index: 1;
+  top: 0.65rem;
+  right: 7.1rem;
+  padding: 0.35rem 0.65rem;
+  color: var(--mdd-muted);
+  background: var(--mdd-canvas);
+  border: 1px solid var(--mdd-border);
+  border-radius: 0.4rem;
+  font: inherit;
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+.mdd-diagram-source:hover {
+  color: var(--mdd-text);
+  border-color: var(--mdd-accent);
+}
+.mdd-diagram > pre {
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+}
 .mdd-article code {
   font-family: var(--mdd-mono);
   font-size: 0.87em;
