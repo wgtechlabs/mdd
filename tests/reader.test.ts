@@ -254,3 +254,18 @@ test("highlights supported code without changing text content and leaves unknown
   expect(textContent(code)).toBe('const greeting = "const"; // note');
   expect(unknown.code.children).toEqual([]);
 });
+
+test("recognizes case-insensitive Mermaid language prefixes but not longer labels", () => {
+  const upper = codeBlock("flowchart LR\n  A-->B", "mermaid");
+  upper.code.classList = ["Language-MERMAID"];
+  const longer = codeBlock("plain source", "mermaid-extra");
+  highlight(upper.pre, longer.pre);
+  expect(
+    upper.pre.children.find((child) => child.className === "mdd-code-language")
+      ?.textContent,
+  ).toBe("mermaid");
+  expect(
+    longer.pre.children.find((child) => child.className === "mdd-code-language")
+      ?.textContent,
+  ).toBe("mermaid-extra");
+});

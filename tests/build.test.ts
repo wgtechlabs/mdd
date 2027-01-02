@@ -220,6 +220,27 @@ describe("static export", () => {
     );
   });
 
+  test("recognizes Mermaid labels case-insensitively and rejects longer language names", async () => {
+    for (const [language, expectedBundle] of [
+      ["MERMAID", true],
+      ["mermaid-extra", false],
+    ] as const) {
+      const root = await fixture({ title: "Diagram language label" });
+      await writeFile(
+        path.join(root, "mdd/contents/index.md"),
+        `# Diagram\n\n\`\`\`${language}\nflowchart LR\n  A-->B\n\`\`\`\n`,
+      );
+      const result = await build({ projectDir: root });
+      const out = result.directory as string;
+      const bundle = await readFile(
+        path.join(out, "_mdd/mermaid-runtime.js"),
+      ).catch(() => null);
+      expect(Boolean(bundle), language).toBe(expectedBundle);
+      const html = await readFile(path.join(out, "index.html"), "utf8");
+      expect(html).toContain(`language-${language}`);
+    }
+  });
+
   test("edit links retain actual custom source paths independently of public routes", async () => {
     const root = await fixture();
     await mkdir(path.join(root, "documentation"));

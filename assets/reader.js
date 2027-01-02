@@ -1,9 +1,9 @@
 (() => {
   const highlightCode = (code) => {
     const language = [...code.classList]
+      .map((name) => name.toLowerCase())
       .find((name) => name.startsWith("language-"))
-      ?.slice(9)
-      .toLowerCase();
+      ?.slice(9);
     const aliases = {
       js: "javascript",
       mjs: "javascript",
@@ -220,21 +220,42 @@
     const runtimeUrl = mermaidScript?.dataset.mermaidSrc;
     if (runtimeUrl) {
       let mermaidRuntime;
+      let refreshDiagrams;
       let renderNumber = 0;
       const darkTheme = () =>
         root.dataset.theme === "dark" || (!root.dataset.theme && system.matches)
           ? "dark"
           : "default";
-      const refreshDiagrams = async () => {
+      const showSource = ({ pre, diagram, sourceButton }) => {
+        diagram.hidden = true;
+        pre.hidden = false;
+        sourceButton.hidden = true;
+        sourceButton.dataset.expanded = "false";
+        sourceButton.setAttribute("aria-expanded", "false");
+        if (status)
+          status.textContent =
+            "Diagram could not be rendered safely. Its source is shown.";
+      };
+      const renderDiagrams = async (isCurrent) => {
         try {
-          mermaidRuntime ??= await import(runtimeUrl);
+          if (!isCurrent()) return;
           mermaidRuntime.configureMermaid(darkTheme());
-          for (const { pre, code, diagram, sourceButton } of mermaidBlocks) {
+          for (const entry of mermaidBlocks) {
+            const { code, diagram, sourceButton } = entry;
+            if (!isCurrent()) return;
+            const source = code.textContent ?? "";
+            if (!mermaidRuntime.isMermaidSourceAllowed(source)) {
+              showSource(entry);
+              continue;
+            }
             try {
               const { svg } = await mermaidRuntime.renderMermaid(
                 `mdd-mermaid-${++renderNumber}`,
-                code.textContent ?? "",
+                source,
               );
+              if (!isCurrent()) return;
+              if (!mermaidRuntime.isSafeMermaidSvgMarkup(svg))
+                throw new Error("Unsafe SVG output.");
               const parsed = new DOMParser().parseFromString(
                 svg,
                 "image/svg+xml",
@@ -242,31 +263,81 @@
               const graphic = parsed.documentElement;
               if (
                 graphic.localName !== "svg" ||
+                graphic.namespaceURI !== "http://www.w3.org/2000/svg" ||
                 parsed.querySelector("parsererror")
               )
                 throw new Error("Mermaid returned an invalid diagram.");
+              const forbidden = new Set([
+                "a",
+                "animate",
+                "animatemotion",
+                "animatetransform",
+                "embed",
+                "foreignobject",
+                "iframe",
+                "image",
+                "object",
+                "script",
+                "set",
+              ]);
+              for (const element of [
+                graphic,
+                ...graphic.querySelectorAll("*"),
+              ]) {
+                if (forbidden.has(element.localName.toLowerCase()))
+                  throw new Error("Unsafe SVG element.");
+                for (const attribute of element.attributes) {
+                  const name = attribute.name.toLowerCase();
+                  const value = attribute.value.trim();
+                  if (name.startsWith("on") || name === "src")
+                    throw new Error("Unsafe SVG attribute.");
+                  if (
+                    (name === "href" || name === "xlink:href") &&
+                    !/^#[A-Za-z0-9_.:-]+$/.test(value)
+                  )
+                    throw new Error("Unsafe SVG reference.");
+                  if (
+                    name === "style" &&
+                    (/\\/.test(value) || /@import\b/i.test(value))
+                  )
+                    throw new Error("Unsafe SVG style.");
+                }
+                if (
+                  element.localName.toLowerCase() === "style" &&
+                  (/\\/.test(element.textContent ?? "") ||
+                    /@import\b/i.test(element.textContent ?? ""))
+                )
+                  throw new Error("Unsafe SVG stylesheet.");
+              }
+              if (!isCurrent()) return;
               diagram.replaceChildren(document.importNode(graphic, true));
               diagram.hidden = sourceButton.dataset.expanded === "true";
-              pre.hidden = !diagram.hidden;
+              entry.pre.hidden = !diagram.hidden;
               diagram.setAttribute("role", "img");
               diagram.setAttribute("aria-label", "Mermaid diagram");
               sourceButton.hidden = false;
+              sourceButton.setAttribute(
+                "aria-expanded",
+                String(sourceButton.dataset.expanded === "true"),
+              );
             } catch {
-              diagram.hidden = true;
-              pre.hidden = false;
-              sourceButton.hidden = true;
-              sourceButton.dataset.expanded = "false";
-              if (status)
-                status.textContent =
-                  "Diagram could not be rendered. Its source is shown.";
+              if (!isCurrent()) return;
+              showSource(entry);
             }
           }
         } catch {
-          for (const { pre, diagram, sourceButton } of mermaidBlocks) {
-            diagram.hidden = true;
-            pre.hidden = false;
-            sourceButton.hidden = true;
-          }
+          if (!isCurrent()) return;
+          for (const entry of mermaidBlocks) showSource(entry);
+        }
+      };
+      const refresh = async () => {
+        try {
+          mermaidRuntime ??= await import(runtimeUrl);
+          refreshDiagrams ??=
+            mermaidRuntime.createLatestSerialQueue(renderDiagrams);
+          await refreshDiagrams();
+        } catch {
+          for (const entry of mermaidBlocks) showSource(entry);
         }
       };
       for (const entry of mermaidBlocks) {
@@ -276,15 +347,23 @@
         const diagram = document.createElement("div");
         diagram.className = "mdd-diagram-rendered";
         diagram.hidden = true;
+        let diagramId;
+        do {
+          diagramId = `_mdd-diagram-${++renderNumber}`;
+        } while (document.getElementById(diagramId));
+        diagram.id = diagramId;
         const sourceButton = document.createElement("button");
         sourceButton.type = "button";
         sourceButton.className = "mdd-diagram-source";
         sourceButton.textContent = "View source";
         sourceButton.dataset.expanded = "false";
+        sourceButton.setAttribute("aria-expanded", "false");
+        sourceButton.setAttribute("aria-controls", diagramId);
         sourceButton.hidden = true;
         sourceButton.addEventListener("click", () => {
           const expanded = sourceButton.dataset.expanded !== "true";
           sourceButton.dataset.expanded = String(expanded);
+          sourceButton.setAttribute("aria-expanded", String(expanded));
           sourceButton.textContent = expanded ? "View diagram" : "View source";
           diagram.hidden = expanded;
           pre.hidden = !expanded;
@@ -294,9 +373,9 @@
         entry.diagram = diagram;
         entry.sourceButton = sourceButton;
       }
-      void refreshDiagrams();
-      toggle?.addEventListener("click", () => void refreshDiagrams());
-      system.addEventListener("change", () => void refreshDiagrams());
+      void refresh();
+      toggle?.addEventListener("click", () => void refresh());
+      system.addEventListener("change", () => void refresh());
     }
   }
   const outlineGroups = [

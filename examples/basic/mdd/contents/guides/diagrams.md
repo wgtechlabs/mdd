@@ -45,5 +45,6 @@ erDiagram
 ```
 
 Diagrams use the bundled renderer with Mermaid's strict security level and no
-HTML labels. Source is documentation input and is never evaluated as
-JavaScript.
+HTML labels. Configuration directives, click links, and external references
+stay in source view. The generated SVG is checked before it enters the page.
+Source is documentation input and is never evaluated as JavaScript.

@@ -61,6 +61,21 @@ function markdownText(value: string): string {
   return value.replace(/[\r\n]+/g, " ").replace(/[\\`*_[\]<>]/g, "\\$&");
 }
 
+function hasMermaidCodeBlock(html: string): boolean {
+  for (const match of html.matchAll(/<code\b([^>]*)>/gi)) {
+    const attributes = match[1] ?? "";
+    const classMatch = /\bclass\s*=\s*(?:"([^"]*)"|'([^']*)')/i.exec(
+      attributes,
+    );
+    const languageClass = (classMatch?.[1] ?? classMatch?.[2] ?? "")
+      .split(/\s+/)
+      .map((name) => name.toLowerCase())
+      .find((name) => name.startsWith("language-"));
+    if (languageClass?.slice("language-".length) === "mermaid") return true;
+  }
+  return false;
+}
+
 function pageDirectory(route: string): string {
   return route.split("/").filter(Boolean).map(decodeURIComponent).join("/");
 }
@@ -225,11 +240,7 @@ export async function build(options: BuildOptions): Promise<BuildResult> {
     add(asset.destination, await readSafeFile(root, asset.source));
   add("_mdd/reader.css", await readSafeFile(dThemeDirectory, "theme.css"));
   add("_mdd/reader.js", await readSafeFile(packageRoot, "assets/reader.js"));
-  if (
-    site.pages.some((page) =>
-      /<code\b[^>]*class="[^"]*\blanguage-mermaid\b/.test(page.html),
-    )
-  ) {
+  if (site.pages.some((page) => hasMermaidCodeBlock(page.html))) {
     const result = await bundle({
       entryPoints: [path.join(packageRoot, "assets/mermaid-runtime.js")],
       bundle: true,

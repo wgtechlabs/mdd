@@ -3,7 +3,8 @@
 ## 0.3.1 — D26 (unreleased)
 
 Add responsive Mermaid diagram framing, contained scrolling, and a visible
-source control while preserving the existing reader palette and typography.
+source control with separate source and copy controls. Preserve the existing
+reader palette and typography.
 
 ## 0.3.0 — D26 (unreleased)
 

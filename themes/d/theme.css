@@ -641,7 +641,7 @@ main:focus {
 }
 .mdd-diagram-rendered {
   overflow: auto;
-  padding: clamp(1rem, 3vw, 2rem);
+  padding: 3.5rem clamp(1rem, 3vw, 2rem) clamp(1rem, 3vw, 2rem);
   color: var(--mdd-text);
 }
 .mdd-diagram-rendered svg {
@@ -654,7 +654,7 @@ main:focus {
   position: absolute;
   z-index: 1;
   top: 0.65rem;
-  right: 0.75rem;
+  right: 7.1rem;
   padding: 0.35rem 0.65rem;
   color: var(--mdd-muted);
   background: var(--mdd-canvas);

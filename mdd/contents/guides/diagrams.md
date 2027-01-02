@@ -38,4 +38,7 @@ erDiagram
 Readers can use **View source** to inspect the original code. With JavaScript
 disabled, or if Mermaid rejects the syntax, the source remains readable. MDD
 uses Mermaid's strict security setting and disables HTML labels. Diagram text
-is parsed as Mermaid syntax; it is not evaluated as JavaScript.
+is parsed as Mermaid syntax; it is not evaluated as JavaScript. Configuration
+directives, Mermaid click links, and external resource references stay in the
+source view. Rendered SVG is checked for scripts, event handlers, links, images,
+and remote references before it is added to the page.
