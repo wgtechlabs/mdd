@@ -18,6 +18,8 @@ jobs:
   build:
     name: Build landing page and docs
     runs-on: ubuntu-latest
+    outputs:
+      pages-mode: ${{ steps.docs.outputs.mode }}
     permissions:
       contents: read
       pages: read
@@ -39,6 +41,7 @@ jobs:
           path: _site
 
       - name: Build MDD docs under /docs/
+        id: docs
         uses: wgtechlabs/docs-build-flow-action@v0.2.2
         with:
           mode: auto
@@ -49,7 +52,7 @@ jobs:
   deploy:
     name: Deploy Pages
     needs: build
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && needs.build.outputs.pages-mode == 'workflow'
     runs-on: ubuntu-latest
     permissions:
       pages: write
