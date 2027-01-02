@@ -19,11 +19,11 @@ This repository contains **MDD Standard**: the documentation reader, static expo
 | --- | --- | --- |
 | **MDD Engine** (wgtechlabs/mdd-engine) | Headless Markdown processing, validation, navigation, and search | Published dependency on npm and GitHub Packages |
 | **MDD Standard** (wgtechlabs/mdd, this repository) | Documentation application using MDD Engine and database-backed plugins | Railway is the recommended deployment; the feedback plugin is the first built-in plugin |
-| **MDD Light** | Static documentation output | GitHub Pages support and its installation flow are planned; no database |
+| **MDD Light** | Static documentation output | GitHub Pages with the free Docs Build Flow Action; no database |
 
 **MDD Standard on Railway is the current product focus.** A usable `DATABASE_URL` enables server-side plugins, including the built-in feedback plugin, which collects page helpfulness votes and displays only the aggregate percentage. With `MDD_REPO_URL` set, MDD fetches one public content repository, at image build or at startup, and serves the finished site. The published Railway template provides a one-click starting point.
 
-**MDD Light is planned for later.** The static exporter works today, but its GitHub Pages installation and update flow is not implemented. Standard and Light will have separate setup paths.
+**MDD Light is available for GitHub Pages.** The free [Docs Build Flow Action](https://github.com/wgtechlabs/docs-build-flow-action) builds the static output under `/docs/` and keeps an existing Pages site root in place. MDD Standard remains the Node server for Railway or self-hosting.
 
 ## 🚀 Getting Started
 

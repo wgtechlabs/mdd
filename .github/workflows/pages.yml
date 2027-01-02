@@ -1,0 +1,63 @@
+name: GitHub Pages
+
+on:
+  pull_request:
+    branches: [dev, main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build landing page and docs
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: read
+      actions: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7.0.1
+
+      - name: Prepare the landing page artifact
+        run: |
+          mkdir -p _site/brand
+          cp index.html _site/index.html
+          cp brand/logo/mdd-wordmark-blurple.svg _site/brand/mdd-wordmark.svg
+          cp brand/icons/favicon.svg _site/brand/favicon.svg
+
+      - name: Upload the root landing page
+        uses: actions/upload-pages-artifact@v5.0.0
+        with:
+          path: _site
+
+      - name: Build MDD docs under /docs/
+        uses: wgtechlabs/docs-build-flow-action@v0.2.2
+        with:
+          mode: merge
+          docs-path: docs
+          source-dir: mdd
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+  deploy:
+    name: Deploy Pages
+    needs: build
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - name: Deploy site
+        id: deploy
+        uses: actions/deploy-pages@v5.0.1
