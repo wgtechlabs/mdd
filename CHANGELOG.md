@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## [0.4.0] - 2027-01-02
+
+### Added
+
+- render Mermaid diagrams with a local bundle (#35) (#36)
+
 ## [0.3.3] - 2026-12-31
 
 ### Changed
