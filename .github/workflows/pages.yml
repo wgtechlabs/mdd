@@ -44,10 +44,36 @@ jobs:
         id: docs
         uses: wgtechlabs/docs-build-flow-action@v0.2.2
         with:
-          mode: auto
+          # Pull request runs cannot reliably download their just-uploaded Pages
+          # artifact through the action's REST API. Build docs standalone there,
+          # then compose the same site layout locally for link validation.
+          mode: ${{ github.event_name == 'pull_request' && 'standalone' || 'auto' }}
+          base-path: /mdd/docs/
           docs-path: docs
           source-dir: mdd
           github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Download merged Pages artifact
+        uses: actions/download-artifact@v8.0.2
+        with:
+          name: github-pages
+          path: .landing-link-check/download
+
+      - name: Extract merged Pages artifact
+        run: |
+          archive="$(find .landing-link-check/download -type f -name 'artifact.tar' -print -quit)"
+          test -n "$archive"
+          mkdir -p .landing-link-check/site
+          if [[ "${{ github.event_name }}" == "pull_request" ]]; then
+            mkdir -p .landing-link-check/site/docs
+            cp -a _site/. .landing-link-check/site/
+            tar -xf "$archive" -C .landing-link-check/site/docs
+          else
+            tar -xf "$archive" -C .landing-link-check/site
+          fi
+
+      - name: Verify landing-page links in the artifact
+        run: node scripts/check-landing-links.mjs .landing-link-check/site
 
   deploy:
     name: Deploy Pages
