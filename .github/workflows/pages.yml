@@ -41,7 +41,7 @@ jobs:
       - name: Build MDD docs under /docs/
         uses: wgtechlabs/docs-build-flow-action@v0.2.2
         with:
-          mode: merge
+          mode: auto
           docs-path: docs
           source-dir: mdd
           github-token: ${{ secrets.GITHUB_TOKEN }}
