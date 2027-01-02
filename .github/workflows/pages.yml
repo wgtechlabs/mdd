@@ -53,23 +53,18 @@ jobs:
           source-dir: mdd
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Download merged Pages artifact
-        uses: actions/download-artifact@v8.0.2
-        with:
-          name: github-pages
-          path: .landing-link-check/download
-
-      - name: Extract merged Pages artifact
+      - name: Assemble and verify the built Pages tree
         run: |
-          archive="$(find .landing-link-check/download -type f -name 'artifact.tar' -print -quit)"
-          test -n "$archive"
+          set -euo pipefail
+          built_site="${RUNNER_TEMP}/docs-build-flow/site"
+          test -f "${built_site}/index.html"
           mkdir -p .landing-link-check/site
           if [[ "${{ github.event_name }}" == "pull_request" ]]; then
             mkdir -p .landing-link-check/site/docs
             cp -a _site/. .landing-link-check/site/
-            tar -xf "$archive" -C .landing-link-check/site/docs
+            cp -a "${built_site}/." .landing-link-check/site/docs/
           else
-            tar -xf "$archive" -C .landing-link-check/site
+            cp -a "${built_site}/." .landing-link-check/site/
           fi
 
       - name: Verify landing-page links in the artifact
